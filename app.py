@@ -172,7 +172,7 @@ with tabs[4]:
     st.caption('Tests execute against active assumptions and synthetic data; production systems require independent testing and sign-off.')
 with tabs[5]:
     st.markdown('### Illustrative borrower impact')
-    st.metric('Projected lifetime interest savings',money(m['Projected lifetime borrower savings']),help=METRICS['Borrower savings'])
+    st.metric('Projected lifetime interest savings',money(m['Projected lifetime borrower savings']),help=explain('Projected lifetime interest savings'))
     st.write('Projected savings assume every simulated loan follows its contractual schedule with no early repayment/default. Loan count is not unique SMEs; additionality, jobs, emissions and housing delivery are not measured.')
     for k,explanation in HELP.items():
         with st.expander(k):st.write(explanation)
