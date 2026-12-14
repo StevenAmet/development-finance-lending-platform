@@ -30,11 +30,15 @@ All parameters fictional and editable. Housing is a simplified amortising exposu
 - Product configuration: capacity, borrower eligibility, loan amount, maturity, commercial/supported rates, guarantee coverage and cap.
 - Scheme eligibility checks with explanations; passing does not constitute a lender credit decision.
 - Loan amortisation, payment comparison, lifetime interest savings and DSCR.
-- Seeded synthetic portfolio; on-lender allocation, utilisation, remaining non-revolving capacity, outstanding EAD, broad NACE sector and regional concentrations.
+- Seeded synthetic portfolio; on-lender allocation, utilisation, remaining non-revolving capacity, outstanding EAD, NACE Rev. 2.1 section and selected two-digit division reporting, sector-level PD/LGD, arrears, NPL proxy, gross losses and regional concentrations.
 - Risk-sharing and stress: performing PD×LGD×EAD plus conditional loss on 90+ DPD balances; payout capped at a share of original enrolled principal.
 - Risk appetite monitoring, explicit illustrative limits, lifecycle checklist, executable UAT criteria.
 - Excel research pack containing assumptions, calculations, simulated loan ledger, scenario comparisons, governance and metric explanations.
 - Compact institutional dark theme and browser print stylesheet shared with other portfolio dashboards.
+
+## NACE classification
+
+29 selected two-digit divisions, abbreviated display labels and lettered sections from [NACE Rev. 2.1](https://eur-lex.europa.eu/eli/reg_del/2023/137/oj). Division and section tables reconcile to portfolio EAD and gross loss; filters keep the whole-book denominator. Synthetic assignments are not official borrower classifications. Housing assumes own-account property development (68), not construction contracting (41). The division concentration tolerance is illustrative (20%, or 100% for targeted housing).
 
 ## Methodology and limitations
 

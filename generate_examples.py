@@ -2,6 +2,7 @@
 from pathlib import Path
 from engine import PRESETS,portfolio,overview,stress,pricing,lender_summary,kris
 from governance import uat
+from nace import summary as nace_summary
 def build():
     lines=['# Worked development finance examples','',
            'Independent fictional simulations, seed 42, baseline lender utilisation. These are illustrative schemes, not official institutional products, real borrower data, credit decisions or forecasts. [Full user guide](../docs/HOW_TO_USE.md).','',
@@ -18,6 +19,8 @@ def build():
         for _,r in s.iterrows():lines.append(f'| {r.Scenario} | €{r["Gross loss proxy"]:,.0f} | €{r["Guarantor loss proxy"]:,.0f} | €{r["Lender retained loss"]:,.0f} | €{r["Guarantee cap"]:,.0f} | {r["Cap binds"]} |')
         lines+=['','| On-lender | Allocated | Drawn | Available | Utilisation |','|---|---:|---:|---:|---:|']
         for _,r in lender_summary(p,book).iterrows():lines.append(f'| {r["On-lender"]} | €{r.Allocated:,.0f} | €{r.Drawn:,.0f} | €{r.Available:,.0f} | {r.Utilisation:.1%} |')
+        lines+=['','### NACE Rev. 2.1 division exposure (selected synthetic divisions)','','| Code | Division | EAD | Share | NPL proxy | Base gross loss |','|---|---|---:|---:|---:|---:|']
+        for _,r in nace_summary(book).iterrows():lines.append(f'| {r["NACE code"]} | {r["NACE division"]} | €{r.EAD:,.0f} | {r["Share of EAD"]:.2%} | {r["NPL proxy"]:.2%} | €{r["Gross loss proxy"]:,.0f} |')
         lines+=['',f'30+ DPD arrears {m["Arrears ratio"]:.2%}; 90+ DPD proxy {m["NPL proxy"]:.2%}; projected lifetime interest savings €{m["Projected lifetime borrower savings"]:,.0f}. These are synthetic metrics, not observed outcomes.','', 'Illustrative UAT: '+str((uat(p,book).Result=='Pass').sum())+'/'+str(len(uat(p,book)))+' checks passed.']
     lines+=['','## Interpretation and limitations','','Capacity and drawn principal are not guarantor funding. Scenario proxy combines performing PD×LGD×EAD with conditional losses on 90+ DPD balances. Cap is based on original enrolled principal; capped scenario losses are not actuarial expected claims. No regulatory NPL classification, IFRS 9 ECL, State aid assessment, realised additionality or actual claims. Housing uses simplified amortisation rather than construction drawdowns.','',
             'Run: python generate_examples.py']

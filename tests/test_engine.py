@@ -34,3 +34,17 @@ def test_seed_and_eligibility():
     assert eligibility(p,p.minimum,p.term,True,True,p.purpose,True,True).Pass.all()
     assert not eligibility(p,p.minimum,p.term,True,True,p.purpose,False,True).Pass.all()
     assert not eligibility(p,p.maximum+1,p.term,True,True,p.purpose,True,True).Pass.all()
+
+def test_nace_reconciliation():
+    from nace import DIVISIONS,summary
+    for p in PRESETS.values():
+        b=portfolio(p)
+        assert b['NACE code'].str.fullmatch(r'\d{2}').all()
+        assert all(DIVISIONS[c][0]==s for c,s in zip(b['NACE code'],b['NACE section']))
+        for level in ['Section','Division']:
+            x=summary(b,level)
+            assert np.isclose(x.EAD.sum(),b.EAD.sum())
+            assert np.isclose(x['Share of EAD'].sum(),1)
+            assert np.isclose(x['Gross loss proxy'].sum(),stress(p,b).iloc[0]['Gross loss proxy'])
+    assert set(portfolio(PRESETS['Housing'])['NACE code'])=={'68'}
+    assert summary(portfolio(Product(),utilisation=0)).empty

@@ -7,10 +7,11 @@ import pandas as pd
 import streamlit as st
 from engine import PRESETS,Product,METRICS,validate,pricing,eligibility,portfolio,stress,lender_summary,overview,kris
 from governance import STAGES,uat
+from nace import DIVISIONS, catalog, summary as nace_summary
 st.set_page_config(page_title='Development Finance & Lending Product Platform',layout='wide')
 ROOT=Path(__file__).resolve().parent
 st.markdown('<style>'+ (ROOT/'.streamlit'/'report.css').read_text(encoding='utf-8')+'</style>',unsafe_allow_html=True)
-st.markdown('''<style>.hero{border:1px solid #263549;border-left:4px solid #4bd8ca;background:#10151e;border-radius:8px}.kicker{color:#4bd8ca;letter-spacing:2px}.stApp [data-testid="stMetric"]{background:#101923;border:1px solid #263549}</style><div class="hero"><div class="kicker">DEVELOPMENT FINANCE / LENDING PRODUCTS / V1.0</div><h1>Development Finance &amp; Lending Product Platform</h1><p>SME finance · Guarantees · Product governance · Steven Amet</p></div>''',unsafe_allow_html=True)
+st.markdown('''<style>.hero{border:1px solid #263549;border-left:4px solid #4bd8ca;background:#10151e;border-radius:8px}.kicker{color:#4bd8ca;letter-spacing:2px}.stApp [data-testid="stMetric"]{background:#101923;border:1px solid #263549}</style><div class="hero"><div class="kicker">DEVELOPMENT FINANCE / LENDING PRODUCTS / V1.1</div><h1>Development Finance &amp; Lending Product Platform</h1><p>SME finance · Guarantees · Product governance · Steven Amet</p></div>''',unsafe_allow_html=True)
 st.caption('Independent educational simulation · entirely fictional schemes, lenders and borrower data · no paid APIs')
 def set_product(name):
     st.session_state['product']=PRESETS[name]
@@ -59,7 +60,7 @@ with st.sidebar:
         except ValueError as e:st.error(str(e))
     st.caption('Fixed non-revolving allocation model. All settings are illustrative, not official product rules.')
 @st.cache_data(show_spinner=False,max_entries=12)
-def build(settings,seed,util):
+def build(settings,seed,util,classification_version='NACE Rev. 2.1 v1'):
     p=Product(**settings);b=portfolio(p,seed,util);s=stress(p,b)
     return b,s,lender_summary(p,b),overview(p,b),kris(p,b,s),uat(p,b)
 with st.spinner('Calculating illustrative portfolio and management information...'):
@@ -87,14 +88,17 @@ with tabs[0]:
 with tabs[1]:
     st.markdown('### Illustrative scheme eligibility')
     c1,c2,c3=st.columns(3)
-    amount=c1.number_input('Requested loan (€)',1.,max(2*p.maximum,1000000.),amount_default,1000.,key=f'amount_{v}')
-    years=c2.number_input('Requested term (years)',1,25,p.term,key=f'term_{v}')
+    amount=c1.number_input('Requested loan (€)',1.,float(max(2*p.maximum,1000000.)),float(amount_default),1000.,key=f'amount_{v}')
+    years=c2.number_input('Requested term (years)',1,25,int(p.term),key=f'term_{v}')
     purpose=c3.selectbox('Purpose',[p.purpose,'Other / not listed'],key=f'purpose_{v}')
     c1,c2,c3,c4=st.columns(4)
     irish=c1.checkbox('Irish trading activity',True,key=f'irish_{v}')
     sme=c2.checkbox('SME / developer declaration',True,key=f'sme_{v}')
     viable=c3.checkbox('Viability declaration',True,key=f'viable_{v}')
     green=c4.checkbox('Green evidence available',True,key=f'green_{v}')
+    code_options=list(DIVISIONS)
+    applicant_code=st.selectbox('Borrower NACE division (Rev. 2.1)',code_options,index=code_options.index('68' if p.target=='Irish SME developer' else '62'),format_func=lambda x:f'{x} — {DIVISIONS[x][1]}',key=f'nace_{v}')
+    st.caption('Activity classification for reporting only; not an additional scheme exclusion or credit approval rule.')
     elig=eligibility(p,amount,years,irish,sme,purpose,green,viable)
     if elig.Pass.all():st.success('Passes illustrative scheme conditions — NOT a credit approval.')
     else:st.warning('Does not meet all illustrative scheme conditions.')
@@ -127,18 +131,29 @@ with tabs[3]:
     st.markdown('### Risk appetite monitoring')
     show(ki,(),['Observed','Illustrative tolerance'])
     st.caption('Breach is strictly above an illustrative tolerance, not an automatic lending decision. 90+ DPD is a simplified NPL proxy.')
-    sectors=book.groupby(['NACE section','Sector'],as_index=False).agg(Loans=('Loan ID','count'),EAD=('EAD','sum'))
-    sectors['Share of EAD']=sectors.EAD/m['Outstanding EAD'] if m['Outstanding EAD'] else np.nan
+    sectors=nace_summary(book,'Section')
+    divisions=nace_summary(book,'Division')
     region=book.groupby('Region',as_index=False).EAD.sum()
-    c1,c2=st.columns(2)
-    with c1:
-        st.markdown('#### Sector exposure');show(sectors,['EAD'],['Share of EAD'])
-        if not sectors.empty:st.bar_chart(sectors.set_index('Sector').EAD)
-    with c2:
-        st.markdown('#### Regional exposure');show(region,['EAD'])
-        if not region.empty:st.bar_chart(region.set_index('Region').EAD)
+    st.markdown('### NACE sector and division exposure')
+    st.caption('NACE Rev. 2.1: selected two-digit divisions, grouped into lettered sections. Classification and sector allocations are synthetic, not a market distribution.')
+    level=st.radio('Classification level',['Section','Division'],horizontal=True,key='nace_level')
+    groups=sectors if level=='Section' else divisions
+    chosen=st.multiselect('Filter NACE sections',sorted(groups['NACE section'].unique()),format_func=lambda x:x+' — '+str(groups.loc[groups['NACE section']==x,'Sector'].iloc[0]),key=f'nace_filter_{v}')
+    visible=groups[groups['NACE section'].isin(chosen)] if chosen else groups
+    show(visible,['Drawn','EAD','Arrears EAD','NPL EAD','Gross loss proxy'],['Share of EAD','Weighted PD','Weighted LGD','Arrears ratio','NPL proxy'])
+    st.caption('Exposure shares use the whole portfolio as denominator even when filtered. Weighted PD/LGD use outstanding principal. Gross loss proxy reconciles to the base scenario before any guarantee; no sector-level cap allocation is implied.')
+    if not visible.empty:
+        chart=visible.copy()
+        chart['Activity']=chart['NACE section']+' — '+chart.Sector if level=='Section' else chart['NACE code']+' — '+chart['NACE division']
+        st.bar_chart(chart.set_index('Activity').EAD)
+    with st.expander('NACE code reference — selected divisions'):
+        show(catalog())
+        st.markdown('[Classification methodology](https://eur-lex.europa.eu/eli/reg_del/2023/137/oj)')
+    st.markdown('#### Regional exposure');show(region,['EAD'])
+    if not region.empty:st.bar_chart(region.set_index('Region').EAD)
     with st.expander('Synthetic loan ledger'):
-        show(book,['Original principal','EAD','Projected lifetime saving'],['PD','LGD'])
+        filtered=book[book['NACE section'].isin(chosen)] if chosen else book
+        show(filtered,['Original principal','EAD','Projected lifetime saving'],['PD','LGD'])
 with tabs[4]:
     st.markdown('### Product lifecycle and system acceptance')
     gv=st.session_state['governance_version'];grows=[]
@@ -158,8 +173,8 @@ with tabs[5]:
     buf=io.BytesIO()
     with pd.ExcelWriter(buf,engine='xlsxwriter',engine_kwargs={'options':{'strings_to_formulas':False,'strings_to_urls':False}}) as w:
         sheets={'Product assumptions':pd.DataFrame([*asdict(p).items(),('Seed',st.session_state['seed']),('Utilisation multiplier',st.session_state['util']),('Disclaimer','Fictional educational simulation, not official scheme or credit approval')],columns=['Input','Value']),
-                'Executive MI':pd.DataFrame(m.items(),columns=['Metric','Value']),'Eligibility':elig,'Pricing':pd.DataFrame(pr.items(),columns=['Metric','Value']),
-                'Supported amortisation':b,'Commercial amortisation':a,'On lenders':ls,'Scenarios':sc,'Risk appetite':ki,'Sector exposure':sectors,'Region exposure':region,'Synthetic loans':book,'Governance':governance,'UAT':tests,'Metric guide':pd.DataFrame(METRICS.items(),columns=['Metric','Explanation'])}
+                'Executive MI':pd.DataFrame(m.items(),columns=['Metric','Value']),'Eligibility':elig,'Applicant activity':pd.DataFrame([{'NACE code':applicant_code,'NACE division':DIVISIONS[applicant_code][1],'NACE section':DIVISIONS[applicant_code][0],'Version':'Rev. 2.1'}]),'Pricing':pd.DataFrame(pr.items(),columns=['Metric','Value']),
+                'Supported amortisation':b,'Commercial amortisation':a,'On lenders':ls,'Scenarios':sc,'Risk appetite':ki,'Sector exposure':sectors,'NACE divisions':divisions,'NACE reference':catalog(),'Region exposure':region,'Synthetic loans':book,'Governance':governance,'UAT':tests,'Metric guide':pd.DataFrame(METRICS.items(),columns=['Metric','Explanation'])}
         for name,df in sheets.items():
             df.to_excel(w,sheet_name=name,index=False);ws=w.sheets[name];ws.freeze_panes(1,0);ws.set_column(0,max(0,len(df.columns)-1),23)
             if name in ('Metric guide','Product assumptions'):ws.set_column(1,1,85,w.book.add_format({'text_wrap':True,'valign':'top'}))

@@ -3,6 +3,7 @@ from dataclasses import dataclass,asdict
 import math
 import numpy as np
 import pandas as pd
+from nace import DIVISIONS,SECTIONS
 
 @dataclass(frozen=True)
 class Product:
@@ -30,7 +31,7 @@ PRESETS={
 }
 ALLOCATIONS={'On-lender A':.35,'On-lender B':.30,'On-lender C':.20,'On-lender D':.15}
 UTILISATION={'On-lender A':.80,'On-lender B':.60,'On-lender C':.45,'On-lender D':.80}
-SECTORS={'C':'Manufacturing','F':'Construction','G':'Wholesale & retail','I':'Accommodation & food','J':'Information & communication','M':'Professional services','N':'Administrative services'}
+SECTORS=SECTIONS
 SCENARIOS={'Base':(1.,0.),'Downside':(1.75,.10),'Severe':(3.,.20)}
 METRICS={
  'Original lending':'Total original principal advanced by participating lenders. It is not current exposure or necessarily the guarantor’s funding requirement.',
@@ -107,21 +108,28 @@ def allocate_amounts(total,lo,hi,avg,rng):
 def portfolio(p,seed=42,utilisation=1.):
     validate(p)
     if not 0<=utilisation<=1.25:raise ValueError('Utilisation multiplier must be 0–1.25.')
-    rng=np.random.default_rng(seed); rows=[]; n=0
+    rng=np.random.default_rng(seed); sector_rng=np.random.default_rng(seed+1000001); rows=[]; n=0
     for lender,share in ALLOCATIONS.items():
         limit=p.capacity*share; target=limit*min(1.,UTILISATION[lender]*utilisation)
         amounts=allocate_amounts(target,p.minimum,p.maximum,p.avg_loan,rng)
         for amount in amounts:
             n+=1; years=int(rng.integers(max(1,p.term-2),p.term+1)); age=int(rng.integers(0,max(1,years*12//2)))
-            sector='F' if p.target=='Irish SME developer' else rng.choice(list(SECTORS),p=[.15,.15,.25,.10,.10,.15,.10])
+            # Consume the original broad-sector draw to preserve existing financial simulations.
+            old_sector='F' if p.target=='Irish SME developer' else rng.choice(['C','F','G','I','J','M','N'],p=[.15,.15,.25,.10,.10,.15,.10])
+            # Independent classification RNG keeps pricing/exposure/risk draws stable.
+            if p.target=='Irish SME developer':
+                code='68'  # Own-account development for sale/rental, Rev. 2.1; not a building contractor.
+            else:
+                code=str(sector_rng.choice(list(DIVISIONS)))
+            sector,division=DIVISIONS[code]
             risk=float(rng.choice([.65,1.,1.5],p=[.3,.5,.2])); pd_i=min(1.,p.pd*risk); lgd_i=min(1.,max(0.,p.lgd+rng.uniform(-.10,.10)))
             # DPD is a fictional reporting status, independent of actual payment history.
             dpd=int(rng.choice([0,15,45,95,120],p=[.86,.06,.04,.025,.015]))
             sched=schedule(amount,p.supported,years); ead=amount if age==0 else float(sched.iloc[age-1]['Closing balance'])
             annual=12*payment(amount,p.supported,years); cash=annual*float(rng.uniform(.85,2.4))
             savings=pricing(amount,years,p,cash)[0]['Lifetime interest saving']
-            rows.append((f'SIM-{n:05d}',lender,str(sector),SECTORS[str(sector)],str(rng.choice(['Dublin','Leinster ex Dublin','Munster','Connacht','Ulster (ROI)'])),amount,ead,years,age,pd_i,lgd_i,dpd,cash/annual,savings))
-    return pd.DataFrame(rows,columns=['Loan ID','On-lender','NACE section','Sector','Region','Original principal','EAD','Term years','Age months','PD','LGD','Days past due','DSCR','Projected lifetime saving'])
+            rows.append((f'SIM-{n:05d}',lender,str(sector),SECTORS[str(sector)],code,division,str(rng.choice(['Dublin','Leinster ex Dublin','Munster','Connacht','Ulster (ROI)'])),amount,ead,years,age,pd_i,lgd_i,dpd,cash/annual,savings))
+    return pd.DataFrame(rows,columns=['Loan ID','On-lender','NACE section','Sector','NACE code','NACE division','Region','Original principal','EAD','Term years','Age months','PD','LGD','Days past due','DSCR','Projected lifetime saving']).astype({k:float for k in ['Original principal','EAD','PD','LGD','DSCR','Projected lifetime saving']})
 
 def stress(p,book):
     rows=[]; original=float(book['Original principal'].sum()); ead=float(book.EAD.sum()); cap=original*p.cap
@@ -152,8 +160,10 @@ def overview(p,book):
 def kris(p,book,scenarios):
     m=overview(p,book); ead=m['Outstanding EAD']
     top=float(book.groupby('Sector').EAD.sum().max())/ead if ead else np.nan
+    division=float(book.groupby('NACE code').EAD.sum().max())/ead if ead else np.nan
     dscr=float(book.loc[book.DSCR<1.2,'EAD'].sum())/ead if ead else np.nan
     rows=[('Arrears 30+ DPD',m['Arrears ratio'],.10),('NPL proxy 90+ DPD',m['NPL proxy'],.05),
           ('Largest sector EAD',top,1. if p.target=='Irish SME developer' else .30),
+          ('Largest NACE division EAD',division,1. if p.target=='Irish SME developer' else .20),
           ('DSCR below 1.2',dscr,.25),('Base guarantee cap utilisation',scenarios.iloc[0]['Cap utilisation'],.75)]
     return pd.DataFrame([{'Indicator':k,'Observed':v,'Illustrative tolerance':lim,'Status':'N/A' if not np.isfinite(v) else 'Breach' if v>lim else 'Within'} for k,v,lim in rows])

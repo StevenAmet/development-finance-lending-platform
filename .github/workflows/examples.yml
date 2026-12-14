@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - 'engine.py'
+      - 'nace.py'
       - 'governance.py'
       - 'generate_examples.py'
       - 'requirements.txt'

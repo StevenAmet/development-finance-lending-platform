@@ -13,3 +13,10 @@ def test_start_and_guide():
     a.button(key='preset_Green').click().run(timeout=120)
     assert not a.exception and not a.error
     assert any('Green Investment Loan Scheme' in x.value for x in a.subheader)
+    for key in ['Working capital','Housing','Growth']:
+        a.button(key='preset_'+key).click().run(timeout=120)
+        assert not a.exception and not a.error,[x.value for x in a.exception]
+        assert isinstance(next(x for x in a.number_input if x.label=='Requested loan (€)').value,float)
+    a.radio(key='nace_level').set_value('Division').run(timeout=120)
+    assert not a.exception and not a.error
+
