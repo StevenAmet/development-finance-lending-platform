@@ -8,6 +8,10 @@ Independent educational product-development and portfolio simulation, inspired b
 
 Suggested Streamlit subdomain: `development-finance-lending-platform-sa` (not yet verified). Deploy from this repository, main branch, app.py, Python 3.12. Leave secrets blank.
 
+## Contextual financial explanations (V1.2)
+
+Native Streamlit help tooltips on metrics and configuration inputs, plus table column-header explanations, covering EAD, expected losses, guarantee cap, DSCR, NACE, weighted PD/LGD, borrower pricing and risk appetite. The expanded glossary is also included in the Excel report.
+
 ## How to use me
 
 The application includes a dedicated compact report-style guide, worked SME example, financial definitions and methodology. [Read the full guide](docs/HOW_TO_USE.md).

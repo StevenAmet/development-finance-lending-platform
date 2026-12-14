@@ -2,6 +2,10 @@
 
 This is an independent, fictional product-development simulation for a development finance institution working with on-lenders. It is inspired by the general concept of supported lending and guarantee schemes, **not an official institutional product, policy, credit decision system or production model**. All loans, lender names, tolerances and scheme parameters are synthetic. No external API or personal borrower information is required.
 
+## Learning mode — contextual help
+
+Hover over the question mark beside each key metric or input (tap on touchscreens), or hover over a table column heading. Tooltips explain what a figure means, its calculation, illustrative examples and limitations where relevant. For example, outstanding EAD explains exposure at default, gross loss proxy explains the distinction between performing and 90+ DPD exposures, and guarantee cap explains the aggregate ceiling. The risk appetite table also has a dedicated indicator explanation panel. The full glossary is included in the Excel pack under Metric guide.
+
 ## 1. Start with a worked example
 
 Choose **SME Growth** at the top. The sidebar loads a €100m non-revolving scheme, €25k–€1m loans, maximum seven-year term, 7% commercial and 5% supported nominal annual rates, 80% proportional loss coverage and a 15% portfolio payout cap. The average loan target is €100k; the base 12-month PD is 4% and LGD 45%. Click **Apply product settings** after editing. The application builds a reproducible synthetic portfolio using seed 42. The displayed loan count is derived from lender utilisation and average loan size, not guaranteed to be 1,000.

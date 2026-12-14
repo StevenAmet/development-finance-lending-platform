@@ -20,3 +20,13 @@ def test_start_and_guide():
     a.radio(key='nace_level').set_value('Division').run(timeout=120)
     assert not a.exception and not a.error
 
+
+def test_contextual_help():
+    from explanations import HELP
+    a=AppTest.from_file(str(APP),default_timeout=120).run()
+    assert not a.exception and not a.error
+    for label in ['Outstanding EAD','Gross expected loss','Guarantor share before cap','Supported DSCR','Projected lifetime interest savings']:
+        metric=next(m for m in a.metric if m.label==label)
+        assert metric.proto.help==HELP[label]
+    assert next(n for n in a.number_input if n.label=='Requested loan (€)').proto.help==HELP['Requested loan (€)']
+    assert '90+ DPD' in HELP['Gross loss proxy'] and 'aggregate payout' in HELP['Guarantee cap']

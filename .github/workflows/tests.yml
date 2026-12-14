@@ -11,5 +11,5 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install -r requirements.txt pytest
-      - run: python -m compileall -q app.py engine.py nace.py governance.py generate_examples.py
+      - run: python -m compileall -q app.py engine.py explanations.py nace.py governance.py generate_examples.py
       - run: python -m pytest -q
