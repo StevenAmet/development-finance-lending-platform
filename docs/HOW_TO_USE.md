@@ -1,6 +1,6 @@
 # How to use me — Development Finance & Lending Product Platform
 
-This is an independent, fictional product-development simulation for a development finance institution working with on-lenders. It is inspired by the general concept of supported lending and guarantee schemes, **not an official NTMA or SBCI product, policy, credit decision system or production model**. All loans, lender names, tolerances and scheme parameters are synthetic. No external API or personal borrower information is required.
+This is an independent, fictional product-development simulation for a development finance institution working with on-lenders. It is inspired by the general concept of supported lending and guarantee schemes, **not an official institutional product, policy, credit decision system or production model**. All loans, lender names, tolerances and scheme parameters are synthetic. No external API or personal borrower information is required.
 
 ## 1. Start with a worked example
 

@@ -1,6 +1,6 @@
 # Worked development finance examples
 
-Independent fictional simulations, seed 42, baseline lender utilisation. These are not official NTMA/SBCI products, real borrower data, credit decisions or forecasts. [Full user guide](../docs/HOW_TO_USE.md).
+Independent fictional simulations, seed 42, baseline lender utilisation. These are illustrative schemes, not official institutional products, real borrower data, credit decisions or forecasts. [Full user guide](../docs/HOW_TO_USE.md).
 
 ## Product comparison
 

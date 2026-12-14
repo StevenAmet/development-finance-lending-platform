@@ -2,7 +2,7 @@
 
 **Author: Steven Amet**
 
-Independent educational product-development and portfolio simulation, inspired by development finance and on-lender delivery models. Not affiliated with NTMA or SBCI; no official schemes, proprietary policies, real borrower data or credit approvals. Designed to demonstrate lending product design, risk-sharing, financial modelling, systems implementation, governance and management information.
+Independent educational product-development and portfolio simulation, inspired by development finance and on-lender delivery models. No affiliation with any financial institution is claimed; no official schemes, proprietary policies, real borrower data or credit approvals. Designed to demonstrate lending product design, risk-sharing, financial modelling, systems implementation, governance and management information.
 
 ## Live dashboard
 
